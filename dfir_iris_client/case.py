@@ -1619,7 +1619,7 @@ class Case(object):
         """
         cid = self._assert_cid(cid)
 
-        task_req = self.get_task(task_id=task_id)
+        task_req = self.get_task(task_id=task_id, cid=cid)
 
         if task_req.is_error():
             return ClientApiError(msg=f'Unable to fetch task #{task_id} for update', error=task_req.get_msg())

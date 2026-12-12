@@ -17,6 +17,7 @@
 import datetime
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -25,8 +26,34 @@ from dfir_iris_client.case import Case
 from dfir_iris_client.customer import Customer
 from dfir_iris_client.helper.colors import EventWhite
 from dfir_iris_client.helper.report_template_types import ReportTemplateType, ReportTemplateLanguage
-from dfir_iris_client.helper.utils import assert_api_resp, get_data_from_resp, parse_api_data
+from dfir_iris_client.helper.utils import ApiResponse, assert_api_resp, get_data_from_resp, parse_api_data
+from dfir_iris_client.session import ClientSession
 from dfir_iris_client.tests.tests_helper import InitIrisClientTest
+
+
+@pytest.mark.parametrize('default_cid, request_cid, expected_cid', [
+    (None, 42, 42),
+    (17, None, 17),
+    (17, 42, 42),
+])
+def test_update_task_uses_selected_case(default_cid, request_cid, expected_cid):
+    session = Mock(spec=ClientSession)
+    session.pi_get.return_value = ApiResponse(json.dumps({
+        'status': 'success', 'data': {'task_title': 'Check logs', 'task_assignees': []}
+    }))
+    case = Case(session, case_id=default_cid)
+
+    result = case.update_task(task_id=8, status=2, cid=request_cid)
+
+    session.pi_get.assert_called_once_with('case/tasks/8', cid=expected_cid)
+    session.pi_post.assert_called_once()
+    args, kwargs = session.pi_post.call_args
+    body = kwargs['data']
+    assert args == ('case/tasks/update/8',)
+    assert body['cid'] == expected_cid
+    assert body['task_status_id'] == 2
+    assert body['task_title'] == 'Check logs'
+    assert result is session.pi_post.return_value
 
 
 @pytest.mark.usefixtures('standard_case')
