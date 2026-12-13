@@ -1442,7 +1442,9 @@ class Case(object):
             "event_iocs": linked_iocs if linked_iocs else [],
             "event_category_id": category if category else event.get('event_category_id'),
             "event_color": color if color else event.get('event_color'),
-            "event_date": date_time.strftime('%Y-%m-%dT%H:%M:%S.%f') if date_time else event.get('event_date'),
+            # The API applies event_tz to the submitted wall time.
+            "event_date": (date_time.strftime('%Y-%m-%dT%H:%M:%S.%f') if date_time
+                           else event.get('event_date_wtz') or event.get('event_date')),
             "event_tags": ','.join(tags) if tags else event.get('event_tags'),
             "event_tz": timezone_string if timezone_string else event.get('event_tz'),
             "custom_attributes": custom_attributes if custom_attributes else event.get('custom_attributes'),
