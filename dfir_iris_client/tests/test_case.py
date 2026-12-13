@@ -964,6 +964,44 @@ class CaseTest(InitIrisClientTest):
 
         assert 'Not a valid event ID' in ret.get_msg()
 
+    def test_event_comment_round_trip(self):
+        event = self.case.add_event(title="Commented event", date_time=datetime.datetime.now())
+        assert assert_api_resp(event, soft_fail=False)
+        event_id = event.get_data()["event_id"]
+        try:
+            added = self.case.add_event_comment(event_id, "First observation")
+            assert assert_api_resp(added, soft_fail=False)
+            listed = self.case.list_event_comments(event_id)
+            assert assert_api_resp(listed, soft_fail=False)
+            comment, = listed.get_data()
+            assert comment["comment_text"] == "First observation"
+
+            comment_id = comment["comment_id"]
+            updated = self.case.update_event_comment(event_id, comment_id, "Confirmed observation")
+            assert assert_api_resp(updated, soft_fail=False)
+            listed = self.case.list_event_comments(event_id)
+            assert assert_api_resp(listed, soft_fail=False)
+            assert [item["comment_text"] for item in listed.get_data()] == ["Confirmed observation"]
+            assert assert_api_resp(self.case.delete_event_comment(event_id, comment_id), soft_fail=False)
+            listed = self.case.list_event_comments(event_id)
+            assert assert_api_resp(listed, soft_fail=False)
+            assert listed.get_data() == []
+        finally:
+            self.case.delete_event(event_id)
+
+    def test_list_task_comments(self):
+        task = self.case.add_task(title="Commented task", status="To do", assignees=["administrator"])
+        assert assert_api_resp(task, soft_fail=False)
+        task_id = task.get_data()["id"]
+        try:
+            added = self.case.add_task_comment(task_id, "Follow-up recorded")
+            assert assert_api_resp(added, soft_fail=False)
+            listed = self.case.list_task_comments(task_id)
+            assert assert_api_resp(listed, soft_fail=False)
+            assert [comment["comment_text"] for comment in listed.get_data()] == ["Follow-up recorded"]
+        finally:
+            self.case.delete_task(task_id)
+
     def test_list_tasks(self):
         """ """
         ret = self.case.list_tasks()
