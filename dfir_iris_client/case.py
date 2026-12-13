@@ -48,7 +48,7 @@ class Case(object):
     _note_object = 'notes'
     _asset_object = 'assets'
     _ioc_object = 'ioc'
-    _event_object = 'events'
+    _event_object = 'timeline/events'
     _task_object = 'tasks'
     _evidence_object = 'evidences'
 
@@ -2247,7 +2247,7 @@ class Case(object):
         """
         cid = self._assert_cid(cid)
 
-        return self._s.pi_post(f'case/{object_name}/{object_id}/comments/list', cid=cid)
+        return self._s.pi_get(f'case/{object_name}/{object_id}/comments/list', cid=cid)
 
     def _delete_object_comment(self, object_name: str, object_id: int, comment_id: int, cid: int = None):
         """ Deletes a comment of an object.
