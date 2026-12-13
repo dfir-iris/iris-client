@@ -918,6 +918,26 @@ class CaseTest(InitIrisClientTest):
         ret = self.case.delete_event(event_id=event_id)
         assert assert_api_resp(ret, soft_fail=False)
 
+    def test_update_event_title_preserves_timestamp_with_offset(self):
+        for offset in ('+05:30', '-03:30', '+00:00'):
+            with self.subTest(offset=offset):
+                created = self.case.add_event(title='Initial event',
+                                              date_time=datetime.datetime(2020, 1, 2, 0, 15, 10, 123456),
+                                              timezone_string=offset)
+                assert assert_api_resp(created, soft_fail=False)
+                original = get_data_from_resp(created)
+                event_id = original['event_id']
+                try:
+                    for title in ('First edit', 'Second edit'):
+                        response = self.case.update_event(event_id=event_id, title=title)
+                        assert assert_api_resp(response, soft_fail=False)
+                        updated = get_data_from_resp(self.case.get_event(event_id))
+                        assert updated['event_title'] == title
+                        for field in ('event_date', 'event_date_wtz', 'event_tz'):
+                            assert updated[field] == original[field]
+                finally:
+                    self.case.delete_event(event_id=event_id)
+
     def test_update_event_invalid_event_id(self):
         """ """
         ret = self.case.update_event(event_id=111155551111)
